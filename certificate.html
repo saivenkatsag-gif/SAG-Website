@@ -81,7 +81,7 @@ button.alt{background:transparent;color:var(--brand);border:1px solid var(--bran
 <div class="btns" id="findDl" hidden><button id="pdf2">Download PDF</button><button id="png2" class="alt">Download PNG</button></div>
 </div>
 </div>
-<div class="preview"><div id="holder"><div id="cert">
+<div class="preview"><div id="holder" hidden><div id="cert">
 <div class="blob" style="left:-170px;top:300px;width:560px;height:760px;background:#f1f5f7"></div>
 <div class="blob" style="left:770px;top:-190px;width:620px;height:780px;background:#f1f4f7"></div>
 <svg class="frame" width="1248" height="952" viewBox="0 0 1248 952"><path id="fo" fill="none" stroke="#0a4bb5" stroke-width="8"/><path id="fi" fill="none" stroke="#0a4bb5" stroke-width="2"/></svg>
@@ -119,7 +119,7 @@ button.alt{background:transparent;color:var(--brand);border:1px solid var(--bran
 <div class="t blue" style="left:320px;top:835px;font-size:21px;letter-spacing:3.4px;font-weight:400">Accountable Manager</div>
 <div class="t b" id="vS2" style="left:905px;top:806px;font-size:22px;letter-spacing:3.6px;color:#2b353c"></div>
 <div class="t blue" id="vT2" style="left:919px;top:831px;font-size:21px;letter-spacing:3.4px;font-weight:400"></div>
-</div></div></div>
+</div></div><div id="blank" class="note" style="padding:60px 20px;text-align:center;font-size:14px"></div></div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
@@ -141,7 +141,7 @@ $('vF').textContent=fd($('f1').value)+' TO '+fd($('f2').value);
 const n=$('vName');let fs=46;n.style.fontSize=fs+'px';while(n.offsetWidth>840&&fs>24){fs--;n.style.fontSize=fs+'px'}
 const tt=$('vT2');let f3=21;tt.style.fontSize=f3+'px';while(tt.offsetWidth>470&&f3>12){f3--;tt.style.fontSize=f3+'px'}
 const s=$('vS2');let f2=22;s.style.fontSize=f2+'px';while(s.offsetWidth>440&&f2>12){f2--;s.style.fontSize=f2+'px'}
-if(mode==='gen')try{localStorage.setItem('rptoCert2',JSON.stringify(Object.fromEntries(ids.map(i=>[i,$(i).value]))))}catch(e){}
+if(mode==='gen'&&!sb)try{localStorage.setItem('rptoCert2',JSON.stringify(Object.fromEntries(ids.map(i=>[i,$(i).value]))))}catch(e){}
 }
 function fit(){const h=$('holder'),s=h.clientWidth/1248;$('cert').style.transform='scale('+s+')';h.style.height=(952*s)+'px'}
 try{const s=JSON.parse(localStorage.getItem('rptoCert2')||'null');if(s)ids.forEach(i=>{if(s[i]!=null)$(i).value=s[i]})}catch(e){}
@@ -162,7 +162,13 @@ else{const {jsPDF}=window.jspdf;const p=new jsPDF({orientation:'landscape',unit:
 const SUPABASE_URL='https://krjqtxunsxtxgssczfqi.supabase.co';       // e.g. https://xxxx.supabase.co
 const SUPABASE_ANON_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtyanF0eHVuc3h0eGdzc2N6ZnFpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzYwNzUwOTcsImV4cCI6MjA5MTY1MTA5N30.HP6PQktruRGPVv75YTFagMeshnpxM0zhFJoP-8uDxoE';  // anon public key
 const sb=(SUPABASE_URL&&SUPABASE_ANON_KEY&&window.supabase)?window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY):null;
-let mode='gen',session=null;
+let mode='gen',session=null,shown=false;
+if(sb){['cno','name','tid','uin','g1','g2','f1','f2'].forEach(i=>{$(i).value='';defaults[i]=''});try{localStorage.removeItem('rptoCert2')}catch(e){}}
+function updatePreview(){
+const ok=!sb||(mode==='gen'?!!session:shown);
+$('holder').hidden=!ok;$('blank').hidden=ok;
+$('blank').textContent=mode==='gen'?'Sign in to generate certificates.':'Enter a Trainee ID to view a certificate.';
+if(ok){render();fit()}}
 const say=(id,t,bad)=>{const e=$(id);e.textContent=t||'';e.style.color=bad?'#d33':'var(--mute)'};
 const row=()=>({certificate_no:$('cno').value.trim(),trainee_id:$('tid').value.trim().toUpperCase(),name:$('name').value.trim(),class_name:$('cls').value.trim(),uin:$('uin').value.trim(),ground_from:$('g1').value||null,ground_to:$('g2').value||null,flying_from:$('f1').value||null,flying_to:$('f2').value||null,right_name:$('s2').value.trim(),right_title:$('t2').value.trim()});
 async function save(){
@@ -174,18 +180,18 @@ if(error){say('saveMsg','Not saved: '+error.message,1);return false}
 say('saveMsg','Saved. Find it later with Trainee ID '+r.trainee_id+'.');return true}
 $('btnSave').onclick=save;
 async function refreshAuth(){
-if(!sb){$('cfgWarn').hidden=false;$('login').hidden=true;$('genForm').hidden=false;$('btnSave').hidden=true;$('btnOut').hidden=true;return}
+if(!sb){$('cfgWarn').hidden=false;$('login').hidden=true;$('genForm').hidden=false;$('btnSave').hidden=true;$('btnOut').hidden=true;updatePreview();return}
 const {data}=await sb.auth.getSession();session=data.session;
-$('login').hidden=!!session;$('genForm').hidden=!session;$('btnOut').hidden=!session}
+$('login').hidden=!!session;$('genForm').hidden=!session;$('btnOut').hidden=!session;updatePreview()}
 $('btnIn').onclick=async()=>{say('loginMsg','Signing in...');const {error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('pass').value});if(error)say('loginMsg',error.message,1);else{say('loginMsg','');refreshAuth()}};
 $('btnOut').onclick=async()=>{await sb.auth.signOut();refreshAuth()};
-function setMode(m){mode=m;document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.m===m));$('genPane').hidden=m!=='gen';$('findPane').hidden=m!=='find'}
+function setMode(m){mode=m;shown=false;document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.m===m));$('genPane').hidden=m!=='gen';$('findPane').hidden=m!=='find';updatePreview()}
 document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>setMode(t.dataset.m));
-function show(r){const m={cno:'certificate_no',tid:'trainee_id',name:'name',cls:'class_name',uin:'uin',g1:'ground_from',g2:'ground_to',f1:'flying_from',f2:'flying_to',s2:'right_name',t2:'right_title'};for(const k in m)$(k).value=r[m[k]]||(k==='t2'?defaults.t2:'');render();$('findDl').hidden=false}
+function show(r){const m={cno:'certificate_no',tid:'trainee_id',name:'name',cls:'class_name',uin:'uin',g1:'ground_from',g2:'ground_to',f1:'flying_from',f2:'flying_to',s2:'right_name',t2:'right_title'};for(const k in m)$(k).value=r[m[k]]||(k==='t2'?defaults.t2:'');shown=true;updatePreview();$('findDl').hidden=false}
 async function find(){
 const id=$('fid').value.trim().toUpperCase();if(!id)return;
 if(!sb){say('findMsg','Database is not connected.',1);return}
-say('findMsg','Searching...');$('results').innerHTML='';$('findDl').hidden=true;
+say('findMsg','Searching...');$('results').innerHTML='';$('findDl').hidden=true;shown=false;updatePreview();
 const {data,error}=await sb.rpc('get_certificates',{p_trainee_id:id});
 if(error){say('findMsg',error.message,1);return}
 const list=data||[];say('findMsg',list.length?list.length+' certificate(s) found.':'No certificate found for '+id+'.',!list.length);
